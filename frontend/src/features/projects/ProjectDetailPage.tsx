@@ -36,9 +36,51 @@ import { PremisesTab } from './PremisesTab';
 import { FloorProgressTab } from './FloorProgressTab';
 import { BlocksSection } from './BlocksSection';
 import { useImageSrc } from './blocks';
-import { zoneKinds, type Employee, type Member, type ProjectDetail, type Zone, type ZoneKind } from './types';
+import {
+  zoneKinds,
+  type Employee,
+  type FinanceItem,
+  type Member,
+  type ProjectDetail,
+  type Zone,
+  type ZoneKind,
+} from './types';
 
 type Tab = 'overview' | 'zones' | 'premises' | 'progress' | 'members' | 'warehouses';
+/** Obyekt moliya kartasidagi qarz yoki avans: kimga (kontragent) va qancha — summalar serverdan. */
+function FinanceItemsModal({ title, items, onClose }: { title: string; items: FinanceItem[]; onClose: () => void }) {
+  const { t, lang } = useT();
+  const columns: Column<FinanceItem>[] = [
+    {
+      key: 'name',
+      header: t('projects.finance.counterparty'),
+      sortValue: (r) => r.name ?? '',
+      render: (r) => r.name ?? '—',
+    },
+    {
+      key: 'kind',
+      header: t('projects.finance.counterparty_kind'),
+      render: (r) => (r.kind ? t(`fin.counterparties.kind.${r.kind}`) : '—'),
+    },
+    {
+      key: 'amount',
+      header: `${t('projects.finance.amount')} (${displayCurrency()})`,
+      align: 'right',
+      sortValue: (r) => Number(r.amount),
+      render: (r) => formatMoney(r.amount, lang, false),
+    },
+  ];
+  return (
+    <Modal open onClose={onClose} title={title}>
+      <DataTable
+        columns={columns}
+        rows={items}
+        rowKey={(r) => r.counterparty_id ?? 'none'}
+        empty={{ title: t('projects.finance.items_empty') }}
+      />
+    </Modal>
+  );
+}
 export function ProjectDetailPage() {
   const { id = '' } = useParams();
   const { t, lang } = useT();
@@ -48,19 +90,21 @@ export function ProjectDetailPage() {
   const queryClient = useQueryClient();
   const [params] = useSearchParams();
   const startTab = params.get('tab');
+  // Prorab xodimlar ro'yxatini va omborlarni ko'rmaydi (egasi, 2026-11-29)
+  const foreman = me?.role === 'foreman';
   // Figma "obyekt ko'rish": sahifa bloklar bilan ochiladi; qolgan bo'limlar tablarda.
   const [tab, setTab] = useState<Tab>(
     startTab === 'overview' ||
     startTab === 'premises' ||
     startTab === 'progress' ||
-    startTab === 'members' ||
-    startTab === 'warehouses'
+    (!foreman && (startTab === 'members' || startTab === 'warehouses'))
       ? startTab
       : 'zones',
   );
   const [edit, setEdit] = useState(false);
   const [archive, setArchive] = useState(false);
   const [reason, setReason] = useState('');
+  const [financeList, setFinanceList] = useState<'debt' | 'advances' | null>(null);
   const query = useQuery({
     queryKey: ['project', id],
     queryFn: () => api<ProjectDetail>(`/v1/projects/${id}`),
@@ -204,10 +248,12 @@ export function ProjectDetailPage() {
               label={`${t('projects.finance.debt')} (${displayCurrency()})`}
               value={formatMoney(d.finance.debt, lang, false)}
               tone={Number(d.finance.debt) > 0 ? 'warning' : undefined}
+              onClick={() => setFinanceList('debt')}
             />
             <Stat
               label={`${t('projects.finance.advances')} (${displayCurrency()})`}
               value={formatMoney(d.finance.advances, lang, false)}
+              onClick={() => setFinanceList('advances')}
             />
             <Stat
               label={`${t('projects.finance.income')} (${displayCurrency()})`}
@@ -224,8 +270,12 @@ export function ProjectDetailPage() {
           { key: 'zones', label: t('projects.tab.zones'), count: d.zones.length },
           { key: 'premises', label: t('premises.tab') },
           { key: 'progress', label: t('projects.tab.progress') },
-          { key: 'members', label: t('projects.tab.members'), count: d.members.length },
-          { key: 'warehouses', label: t('projects.tab.warehouses'), count: d.warehouses.length },
+          ...(foreman
+            ? []
+            : [
+                { key: 'members' as const, label: t('projects.tab.members'), count: d.members.length },
+                { key: 'warehouses' as const, label: t('projects.tab.warehouses'), count: d.warehouses.length },
+              ]),
         ]}
       />
       {tab === 'overview' && <Overview d={d} />}
@@ -240,6 +290,13 @@ export function ProjectDetailPage() {
       {tab === 'members' && <MembersTab d={d} canEdit={canManageMembers} onChange={refresh} />}
       {tab === 'warehouses' && <WarehousesTab d={d} canEdit={canEdit} onChange={refresh} />}
       {edit && <EditProjectModal d={d} onClose={() => setEdit(false)} onDone={refresh} />}
+      {financeList && d.finance && (
+        <FinanceItemsModal
+          title={t(financeList === 'debt' ? 'projects.finance.debt' : 'projects.finance.advances')}
+          items={financeList === 'debt' ? d.finance.debt_items : d.finance.advance_items}
+          onClose={() => setFinanceList(null)}
+        />
+      )}
       <ConfirmDialog
         open={archive}
         onClose={() => setArchive(false)}
@@ -252,7 +309,7 @@ export function ProjectDetailPage() {
             <p>{t('projects.archive_confirm')}</p>
             <Textarea
               label={t('common.reason')}
-              hint={t('common.reason_hint')}
+              hint={t('common.reason_optional')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />

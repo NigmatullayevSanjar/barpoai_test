@@ -78,7 +78,6 @@ export function DocumentModal({ projectId, kinds, initialKind, preset, onClose }
   );
   const valid =
     amount &&
-    description.trim().length >= 5 &&
     (!needsCounterparty || counterparty) &&
     (!needsCash || cashAccount) &&
     (kind !== 'cash_transfer' || (targetCash && targetCash !== cashAccount)) &&
@@ -267,7 +266,7 @@ export function DocumentModal({ projectId, kinds, initialKind, preset, onClose }
         </div>
         <Textarea
           label={t('fin.description')}
-          hint={t('common.reason_hint')}
+          hint={t('common.reason_optional')}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
         />

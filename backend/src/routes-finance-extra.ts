@@ -13,6 +13,7 @@ import {
   text,
   version,
   reason,
+  optionalReason,
   queryBool,
 } from './schemas.js';
 import { projectScope, allowed, pageAllowed } from './permissions.js';
@@ -482,7 +483,7 @@ export function financeExtraRoutes(add: (r: Endpoint) => void) {
       document_id: uuid.optional(),
       amount: positiveAmount,
       due_date: date.optional(),
-      purpose: reason,
+      purpose: optionalReason,
     }),
     idempotent: true,
     handler: async ({ db, actor, body }) => {
@@ -661,6 +662,26 @@ export function financeExtraRoutes(add: (r: Endpoint) => void) {
     },
   });
   // ---------------------------------------------------------------- Ish haqi
+  add({
+    method: 'GET',
+    path: '/v1/finance/payroll/employees',
+    summary:
+      'Ish haqi yozuvi uchun tanlanadigan faol xodimlar (ism, rol, lavozim); buxgalterda `employees.read` yo‘q, shu sabab alohida',
+    permission: 'finance.read',
+    page: 'payroll',
+    query: z.object({ project_id: uuid }),
+    handler: async ({ db, actor, query }) => {
+      await projectScope(db, actor, query.project_id);
+      return {
+        items: (
+          await db.query(
+            'SELECT id,display_name,role,position FROM users WHERE tenant_id=$1 AND active ORDER BY display_name,id',
+            [actor.tenant_id],
+          )
+        ).rows,
+      };
+    },
+  });
   add({
     method: 'GET',
     path: '/v1/finance/payroll',

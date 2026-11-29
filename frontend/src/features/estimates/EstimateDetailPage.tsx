@@ -331,7 +331,7 @@ export function EstimateDetailPage() {
             <p>{t('est.archive_confirm')}</p>
             <Textarea
               label={t('common.reason')}
-              hint={t('common.reason_hint')}
+              hint={t('common.reason_optional')}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />

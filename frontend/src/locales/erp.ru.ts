@@ -92,6 +92,10 @@ export const erpRu: Record<string, string> = {
   'projects.finance.paid': 'Оплачено',
   'projects.finance.debt': 'Долг контрагентам',
   'projects.finance.advances': 'Выданные авансы',
+  'projects.finance.counterparty': 'Контрагент',
+  'projects.finance.counterparty_kind': 'Тип',
+  'projects.finance.amount': 'Сумма',
+  'projects.finance.items_empty': 'Записей нет',
   'projects.finance.income': 'Поступления от заказчика',
   'projects.days_to_end': 'До окончания {n} дн.',
   'projects.overdue_by': 'Срок просрочен на {n} дн.',
@@ -129,12 +133,6 @@ export const erpRu: Record<string, string> = {
   'employees.reset_hint':
     'Ссылка действует 30 минут и используется один раз. Все сессии сотрудника отзываются.',
   'employees.reset_create': 'Создать ссылку',
-  'employees.overrides': 'Индивидуальные права',
-  'employees.overrides_hint':
-    'Приоритет над правами роли: запрет всегда сильнее, разрешение — только на права, которые есть у вас.',
-  'employees.override.inherit': 'От роли',
-  'employees.override.grant': 'Разрешить',
-  'employees.override.deny': 'Запретить',
   'employees.effective': 'Действующие права',
   'employees.assignments': 'Назначения на объекты',
   'employees.add_assignment': 'Добавить объект',

@@ -72,7 +72,16 @@ export type ProjectDetail = Project & {
     advances: string;
     income: string;
     progress_percent: string | null;
+    /** Kontragentlar bo'yicha qarz va berilgan avans (egasi, 2026-11-29) */
+    debt_items: FinanceItem[];
+    advance_items: FinanceItem[];
   } | null;
+};
+export type FinanceItem = {
+  counterparty_id: string | null;
+  name: string | null;
+  kind: string | null;
+  amount: string;
 };
 export type Employee = {
   id: string;

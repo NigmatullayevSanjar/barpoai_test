@@ -120,7 +120,6 @@ export function CommandModal({ kind, projectId, accounts, balances, preset, onCl
   const valid =
     material &&
     qty &&
-    reason.trim().length >= 5 &&
     (!needsSource || from) &&
     (kind === 'consumption' || to);
   const hints: Record<string, string> = {
@@ -252,7 +251,7 @@ export function CommandModal({ kind, projectId, accounts, balances, preset, onCl
         </div>
         <Textarea
           label={t('stock.reason')}
-          hint={t('common.reason_hint')}
+          hint={t('common.reason_optional')}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
         />
@@ -313,7 +312,7 @@ export function ReconcileModal({
           <Button
             onClick={() => save.mutate(undefined)}
             loading={save.isPending}
-            disabled={!material || !counted || reason.trim().length < 5}
+            disabled={!material || !counted}
           >
             {t('common.save')}
           </Button>
@@ -352,7 +351,7 @@ export function ReconcileModal({
         </div>
         <Textarea
           label={t('stock.reason')}
-          hint={t('common.reason_hint')}
+          hint={t('common.reason_optional')}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
         />
@@ -460,7 +459,6 @@ export function CommandActionModal({
             variant={action === 'reverse' || action === 'cancel' ? 'danger' : 'primary'}
             onClick={() => save.mutate(undefined)}
             loading={save.isPending}
-            disabled={needReason && reason.trim().length < 5}
           >
             {t('common.confirm')}
           </Button>
@@ -478,7 +476,7 @@ export function CommandActionModal({
         )}
         <Textarea
           label={t('stock.reason')}
-          hint={needReason ? t('common.reason_hint') : undefined}
+          hint={needReason ? t('common.reason_optional') : undefined}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
         />

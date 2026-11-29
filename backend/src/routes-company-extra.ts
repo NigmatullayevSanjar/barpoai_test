@@ -91,6 +91,22 @@ export function companyExtraRoutes(add: (r: Endpoint) => void) {
             [actor.tenant_id, params.id],
           )
         : null;
+      // Egasi (2026-11-29): qarz va avans kartasi bosilganda — kontragentlar bo'yicha ro'yxat (nolga teng bo'lmaganlari)
+      if (finance) {
+        const byCounterparty = (account: string, sign: number) =>
+          db
+            .query(
+              `SELECT j.counterparty_id,c.name,c.kind,(${sign}*sum(j.amount))::numeric(20,2)::text amount
+               FROM journal_entries j LEFT JOIN counterparties c ON c.tenant_id=j.tenant_id AND c.id=j.counterparty_id
+               WHERE j.tenant_id=$1 AND j.project_id=$2 AND j.account=$3
+               GROUP BY j.counterparty_id,c.name,c.kind HAVING sum(j.amount)<>0
+               ORDER BY ${sign}*sum(j.amount) DESC,c.name`,
+              [actor.tenant_id, params.id, account],
+            )
+            .then((r) => r.rows);
+        finance.debt_items = await byCounterparty('payable', -1);
+        finance.advance_items = await byCounterparty('advance', 1);
+      }
       return {
         ...project,
         zones,

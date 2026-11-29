@@ -24,6 +24,7 @@ import {
   tenantRoles,
   allowed,
   delegatableRole,
+  assertProjectRoleFree,
 } from './permissions.js';
 import { hashPassword, token, digest } from './security.js';
 import { invariant } from './errors.js';
@@ -462,6 +463,7 @@ export function companyRoutes(add: (r: Endpoint) => void) {
       );
       for (const projectId of body.project_ids ?? []) {
         await projectScope(db, actor, projectId);
+        await assertProjectRoleFree(db, actor.tenant_id, projectId, row.id, body.role);
         await db.query('INSERT INTO project_assignments VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [
           actor.tenant_id,
           projectId,
@@ -517,6 +519,14 @@ export function companyRoutes(add: (r: Endpoint) => void) {
         );
         invariant(!held.rowCount && !tasks.rowCount, 'HANDOVER_REQUIRED');
       }
+      if (body.active && (!user.active || user.role !== body.role))
+        for (const a of (
+          await db.query('SELECT project_id FROM project_assignments WHERE tenant_id=$1 AND user_id=$2', [
+            actor.tenant_id,
+            user.id,
+          ])
+        ).rows)
+          await assertProjectRoleFree(db, actor.tenant_id, a.project_id, user.id, body.role);
       const row = await one(
         db,
         `UPDATE users SET display_name=$3,role=$4,active=$5,phone=CASE WHEN $6::boolean THEN $7 ELSE phone END,
@@ -564,6 +574,7 @@ export function companyRoutes(add: (r: Endpoint) => void) {
         'SELECT id,role FROM users WHERE tenant_id=$1 AND id=$2 AND active',
         [actor.tenant_id, params.id],
       );
+      await assertProjectRoleFree(db, actor.tenant_id, body.project_id, target.id, target.role);
       await db.query('INSERT INTO project_assignments VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [
         actor.tenant_id,
         body.project_id,
